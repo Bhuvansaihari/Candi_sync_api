@@ -1,0 +1,10 @@
+fastapi>=0.110,<0.115
+uvicorn[standard]>=0.29,<0.32
+pyodbc
+pydantic-settings>=2.3,<2.5
+pydantic>=2.6,<3.0
+supabase>=2.4,<3.0
+python-dotenv>=1.0,<2.0
+pytest>=8.2,<9.0
+pytest-asyncio>=0.23,<0.25
+httpx>=0.26,<0.28
