@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import pyodbc
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
-from typing import List, Optional
+from queue import Empty, Full, Queue
+from threading import Lock
+from typing import Iterator, List, Optional
 
 
 pyodbc.pooling = True
@@ -34,23 +37,70 @@ class SQLServerRepository:
         connection_string: str,
         connect_timeout: int = 5,
         query_timeout: int = 10,
+        pool_size: int = 15,
+        max_overflow: int = 5,
     ) -> None:
         self._connection_string = connection_string
         self._connect_timeout = connect_timeout
         self._query_timeout = query_timeout
+        self._pool_size = pool_size
+        self._max_overflow = max_overflow
+        self._pool: Queue[pyodbc.Connection] = Queue(maxsize=pool_size)
+        self._lock = Lock()
+        self._total_connections = 0
 
-    def _get_connection(self) -> pyodbc.Connection:
-        """Create and return a pyodbc connection to SQL Server.
-        
-        Note: Connection timeout is set via the timeout parameter.
-        Query timeout is not directly settable in pyodbc, but connection
-        timeout provides reasonable protection against hanging connections.
-        """
-        return pyodbc.connect(
+    def _create_connection(self) -> pyodbc.Connection:
+        connection = pyodbc.connect(
             self._connection_string,
             timeout=self._connect_timeout,
             autocommit=False,
         )
+        connection.timeout = self._query_timeout
+        return connection
+
+    def _acquire(self) -> pyodbc.Connection:
+        try:
+            return self._pool.get_nowait()
+        except Empty:
+            with self._lock:
+                if self._total_connections < (self._pool_size + self._max_overflow):
+                    connection = self._create_connection()
+                    self._total_connections += 1
+                    return connection
+        # Wait for an available connection
+        return self._pool.get()
+
+    def _release(self, connection: pyodbc.Connection) -> None:
+        try:
+            connection.rollback()
+        except pyodbc.Error:
+            # Connection is no longer usable
+            try:
+                connection.close()
+            except pyodbc.Error:
+                pass
+            with self._lock:
+                self._total_connections = max(0, self._total_connections - 1)
+            return
+
+        try:
+            self._pool.put_nowait(connection)
+        except Full:
+            # Pool is full; close extra connections
+            try:
+                connection.close()
+            except pyodbc.Error:
+                pass
+            with self._lock:
+                self._total_connections = max(0, self._total_connections - 1)
+
+    @contextmanager
+    def _get_connection(self) -> Iterator[pyodbc.Connection]:
+        connection = self._acquire()
+        try:
+            yield connection
+        finally:
+            self._release(connection)
 
     def fetch_candidates_by_email(self, email: str) -> List[CandidateRecord]:
         query = """

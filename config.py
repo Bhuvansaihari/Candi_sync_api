@@ -25,6 +25,20 @@ class Settings(BaseSettings):
         ge=1,
         description="Query timeout for SQL Server in seconds.",
     )
+    sqlserver_pool_size: int = Field(
+        15,
+        alias="SQLSERVER_POOL_SIZE",
+        ge=1,
+        le=100,
+        description="Maximum number of active SQL Server connections in the pool.",
+    )
+    sqlserver_max_overflow: int = Field(
+        5,
+        alias="SQLSERVER_MAX_OVERFLOW",
+        ge=0,
+        le=100,
+        description="Number of extra SQL Server connections allowed beyond the pool size.",
+    )
 
     supabase_url: str = Field(..., alias="SUPABASE_URL", description="Supabase project URL.")
     supabase_service_key: SecretStr = Field(

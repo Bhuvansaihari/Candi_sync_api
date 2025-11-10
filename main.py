@@ -28,6 +28,8 @@ async def lifespan(app: FastAPI):
         settings.sqlserver_connection_string.get_secret_value(),
         connect_timeout=settings.sqlserver_connect_timeout,
         query_timeout=settings.sqlserver_query_timeout,
+        pool_size=settings.sqlserver_pool_size,
+        max_overflow=settings.sqlserver_max_overflow,
     )
     app.state.supabase_repo = SupabaseRepository(
         settings.supabase_url,

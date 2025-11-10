@@ -33,6 +33,8 @@ SUPABASE_SERVICE_KEY=your-service-role-key-here
 SUPABASE_TABLE=auto_apply_cand
 LOG_LEVEL=INFO
 LOG_JSON=false
+SQLSERVER_POOL_SIZE=20
+SQLSERVER_MAX_OVERFLOW=10
 ```
 
 **Important for SSL Certificate:**
@@ -46,6 +48,8 @@ LOG_JSON=false
   Get-OdbcDriver | Where-Object {$_.Name -like "*SQL Server*"}
   ```
   Update the driver name in the connection string if needed (e.g., `ODBC Driver 18 for SQL Server`).
+- `SQLSERVER_POOL_SIZE` controls how many connections are kept in the pool (default 15)
+- `SQLSERVER_MAX_OVERFLOW` controls extra connections allowed beyond the pool size (default 5)
 - Replace `SUPABASE_SERVICE_KEY` with your actual service role key (not the anon key) from Supabase Dashboard → Project Settings → API.
 
 ### 3. Run the API
