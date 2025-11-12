@@ -14,8 +14,10 @@ from services.candidate_sync import (
 class DummySQLRepo:
     def __init__(self, records: List[CandidateRecord]) -> None:
         self._records = records
+        self.fetch_count = 0
 
     def fetch_candidates_by_email(self, email: str) -> List[CandidateRecord]:
+        self.fetch_count += 1
         return self._records
 
 
@@ -26,6 +28,17 @@ class DummySupabaseRepo:
     def upsert_candidate(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         self.upserts.append(payload)
         return payload
+
+
+class DummyCache:
+    def __init__(self) -> None:
+        self.store: Dict[str, Any] = {}
+
+    def get(self, key: str):
+        return self.store.get(key)
+
+    def set(self, key: str, value: Any):
+        self.store[key] = value
 
 
 @pytest.fixture(autouse=True)
@@ -55,8 +68,9 @@ async def test_sync_candidate_success() -> None:
     )
     sql_repo = DummySQLRepo([record])
     supabase_repo = DummySupabaseRepo()
+    cache = DummyCache()
 
-    result = await sync_candidate_by_email("john@example.com", sql_repo, supabase_repo)
+    result = await sync_candidate_by_email("john@example.com", sql_repo, supabase_repo, cache)
 
     assert result.email == "john@example.com"
     assert len(supabase_repo.upserts) == 1
@@ -71,9 +85,10 @@ async def test_sync_candidate_success() -> None:
 async def test_sync_candidate_not_found() -> None:
     sql_repo = DummySQLRepo([])
     supabase_repo = DummySupabaseRepo()
+    cache = DummyCache()
 
     with pytest.raises(CandidateNotFoundError):
-        await sync_candidate_by_email("missing@example.com", sql_repo, supabase_repo)
+        await sync_candidate_by_email("missing@example.com", sql_repo, supabase_repo, cache)
 
 
 @pytest.mark.asyncio
@@ -95,7 +110,37 @@ async def test_sync_candidate_multiple_found() -> None:
     )
     sql_repo = DummySQLRepo([record, record])
     supabase_repo = DummySupabaseRepo()
+    cache = DummyCache()
 
     with pytest.raises(MultipleCandidatesFoundError):
-        await sync_candidate_by_email("john@example.com", sql_repo, supabase_repo)
+        await sync_candidate_by_email("john@example.com", sql_repo, supabase_repo, cache)
+
+
+@pytest.mark.asyncio
+async def test_sync_candidate_uses_cache() -> None:
+    record = CandidateRecord(
+        candidate_id=1,
+        first_name="Jane",
+        last_name="Smith",
+        email="jane@example.com",
+        password=None,
+        birth_date=None,
+        ssn=None,
+        over_18_age=True,
+        mobile=None,
+        home=None,
+        work=None,
+        work_ext=None,
+        relocation=False,
+    )
+    sql_repo = DummySQLRepo([record])
+    supabase_repo = DummySupabaseRepo()
+    cache = DummyCache()
+
+    await sync_candidate_by_email("jane@example.com", sql_repo, supabase_repo, cache)
+    assert sql_repo.fetch_count == 1
+
+    # Second call should hit cache and not increment fetch count
+    await sync_candidate_by_email("jane@example.com", sql_repo, supabase_repo, cache)
+    assert sql_repo.fetch_count == 1
 

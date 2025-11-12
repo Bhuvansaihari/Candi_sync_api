@@ -16,7 +16,7 @@ class SupabaseRepository:
     def upsert_candidate(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         response = (
             self._client.table(self._table)
-            .upsert(payload, on_conflict="email")
+            .upsert(payload, on_conflict="cand_id")
             .execute()
         )
         if response.data:

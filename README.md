@@ -35,6 +35,8 @@ LOG_LEVEL=INFO
 LOG_JSON=false
 SQLSERVER_POOL_SIZE=20
 SQLSERVER_MAX_OVERFLOW=10
+CACHE_TTL_SECONDS=300
+RATE_LIMIT_CANDIDATE_SYNC=10/minute
 ```
 
 **Important for SSL Certificate:**
@@ -50,6 +52,8 @@ SQLSERVER_MAX_OVERFLOW=10
   Update the driver name in the connection string if needed (e.g., `ODBC Driver 18 for SQL Server`).
 - `SQLSERVER_POOL_SIZE` controls how many connections are kept in the pool (default 15)
 - `SQLSERVER_MAX_OVERFLOW` controls extra connections allowed beyond the pool size (default 5)
+- `CACHE_TTL_SECONDS` controls how long candidate lookups stay in cache (default 300 seconds, set to 0 to disable)
+- `RATE_LIMIT_CANDIDATE_SYNC` controls rate limiting for the candidate sync endpoint (default `10/minute`)
 - Replace `SUPABASE_SERVICE_KEY` with your actual service role key (not the anon key) from Supabase Dashboard → Project Settings → API.
 
 ### 3. Run the API

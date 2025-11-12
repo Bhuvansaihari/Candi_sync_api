@@ -1,0 +1,39 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+.candsync/
+
+# Environment & secrets
+.env
+.env.*
+
+# pyodbc caches or temp files
+*.bak
+*.tmp
+*.log
+
+# Test / coverage artifacts
+.coverage
+htmlcov/
+.coverage.*
+.cache/
+pytest_cache/
+
+# FastAPI / Uvicorn
+*.sqlite3
+*.db
+
+# IDE & editor cruft
+.vscode/
+.idea/
+*.code-workspace
+
+# OS-specific
+Thumbs.db
+.DS_Store

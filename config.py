@@ -39,6 +39,17 @@ class Settings(BaseSettings):
         le=100,
         description="Number of extra SQL Server connections allowed beyond the pool size.",
     )
+    cache_ttl_seconds: int = Field(
+        300,
+        alias="CACHE_TTL_SECONDS",
+        ge=0,
+        description="TTL for candidate lookup cache in seconds; 0 disables caching.",
+    )
+    rate_limit_candidate_sync: str = Field(
+        "10/minute",
+        alias="RATE_LIMIT_CANDIDATE_SYNC",
+        description="Rate limit for candidate sync endpoint (e.g., '10/minute', '100/hour').",
+    )
 
     supabase_url: str = Field(..., alias="SUPABASE_URL", description="Supabase project URL.")
     supabase_service_key: SecretStr = Field(
